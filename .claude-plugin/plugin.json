@@ -16,14 +16,5 @@
     "accessibility",
     "kokoro"
   ],
-  "network": {
-    "hosts": [
-      "github.com",
-      "objects.githubusercontent.com",
-      "release-assets.githubusercontent.com",
-      "pypi.org",
-      "files.pythonhosted.org"
-    ]
-  },
   "icon": ".claude-plugin/icon.png"
 }

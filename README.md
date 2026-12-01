@@ -77,7 +77,7 @@ Works on **Windows, macOS and Linux**, wherever Claude Code runs on your own com
 | WSL sessions in the desktop app | ❌ | The desktop app doesn't load plugins in WSL sessions |
 
 - **Windows:** [Git for Windows](https://git-scm.com/downloads/win), which Claude Code recommends anyway. Claude Code runs plugin hooks with its Git Bash.
-- **[uv](https://docs.astral.sh/uv/getting-started/installation/)** (recommended) or Python 3.10 to 3.13. The plugin uses it to build a private environment for the voice engine and never touches your system Python. If neither is found, the plugin tells you.
+- **Python 3** ([python.org](https://www.python.org/downloads/); already there on macOS and most Linux). For the voice engine's private environment it uses [uv](https://docs.astral.sh/uv/) if you have it, otherwise Python 3.10 to 3.13. Your system Python is never changed.
 - **Audio:** nothing to install on Windows or macOS. On Linux, any of PipeWire, PulseAudio or ALSA.
 - About 400 MB of disk space.
 

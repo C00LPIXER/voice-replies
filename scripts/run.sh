@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Launcher for voice-replies (Linux, macOS, and Windows via Git Bash).
 # Hooks and /tts call this file directly, so it works even where bin/ isn't installed.
-# Finds a working Python 3 (or uv) and runs scripts/voice.py with the given arguments.
+# Finds a working Python 3 and runs scripts/voice.py with the given arguments.
 self=$(printf '%s' "$0" | tr '\\' /)  # Windows: C:\x\y -> C:/x/y, so dirname works
 while [ -L "$self" ]; do
   link=$(readlink "$self")
@@ -16,13 +16,7 @@ for py in python3 python "py -3"; do
   fi
 done
 
-for uv in uv "$HOME/.local/bin/uv" "$HOME/.cargo/bin/uv"; do
-  if command -v "$uv" >/dev/null 2>&1; then
-    exec "$uv" run --quiet --no-project --python 3.12 "$script" "$@"
-  fi
-done
-
-msg="voice-replies needs Python 3 or uv. Install uv (https://docs.astral.sh/uv/getting-started/installation/), then restart Claude Code."
+msg="voice-replies needs Python 3 (https://www.python.org/downloads/). Install it, then restart Claude Code."
 case "$1" in
   session-start) printf '{"systemMessage": "%s"}\n' "$msg" ;;
   hook-*) ;;

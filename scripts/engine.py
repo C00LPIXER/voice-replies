@@ -18,7 +18,7 @@ MAX_CHARS = 1500  # long replies: read the beginning only
 
 TECHY = re.compile(
     r"https?://|(^|[\s(])(~|\.{1,2})?/[\w.~-]+/|\b[\w-]+\.(sh|py|json|md|js|ts|txt|yml|yaml|toml|wav|onnx)\b"
-    r"|[{}<>=$]|&&|\|\||--\w|\b(sudo|dnf|apt|brew|pip|npm|jq|curl|grep|sed|chmod|cd|ls)\s"
+    r"|[{}<>=$]|&&|\|\||--\w|\b(sudo|dnf|apt|brew|pip|npm|jq|grep|sed|chmod|cd|ls)\s"
 )
 
 

@@ -16,6 +16,6 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Security
 - Voice model files verified by SHA-256; Python packages installed only from a hash-locked `requirements.txt`, as pre-built wheels.
-- Network hosts declared in the plugin manifest; no telemetry.
+- Network hosts listed in SECURITY.md; no telemetry.
 - Stopping speech never kills processes by ID; one install at a time across panes.
 - CI with read-only permissions, actions pinned to commits, Dependabot for actions and pip.

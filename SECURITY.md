@@ -20,7 +20,7 @@ Being clear about this is part of keeping you safe:
 | Writes small settings files | When you use `/tts` | `~/.config/voice-replies/` (mute, chosen voice, which conversation talks). |
 | Plays audio | After each reply | With the system's own player. |
 
-It has **no telemetry, no analytics and no account**. Outside of installing (first start, or a plugin update that changes the packages) it makes **no network connections at all**. The hosts it may contact during install are declared in `.claude-plugin/plugin.json` under `network.hosts`.
+It has **no telemetry, no analytics and no account**. Outside of installing (first start, or a plugin update that changes the packages) it makes **no network connections at all**. During install it contacts only `github.com` (and its download hosts `objects.githubusercontent.com`, `release-assets.githubusercontent.com`) for the voice model, and `pypi.org` / `files.pythonhosted.org` for Python packages.
 
 ## Design choices that limit risk
 
