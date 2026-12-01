@@ -1,13 +1,11 @@
 ---
 name: tts
-description: Control spoken replies - which conversation talks, stop, replay the last reply, change voice
+description: Voice replies - choose which conversation talks, stop, replay a reply, change the voice
 argument-hint: here | again [N] | stop | off | on | all | voice [NAME] | install
 disable-model-invocation: true
-allowed-tools: Bash(bash "${CLAUDE_PLUGIN_ROOT}/bin/tts" from-skill:*)
+allowed-tools: Bash(bash "${CLAUDE_PLUGIN_ROOT}/scripts/run.sh" from-skill:*)
 ---
 
-Result of the voice command:
+!`bash "${CLAUDE_PLUGIN_ROOT}/scripts/run.sh" from-skill "${CLAUDE_SESSION_ID}" '$ARGUMENTS'`
 
-!`bash "${CLAUDE_PLUGIN_ROOT}/bin/tts" from-skill "${CLAUDE_SESSION_ID}" '$ARGUMENTS'`
-
-Show the result above to the user in one short line. Do not run any other command.
+Repeat the output above to the user exactly as it is, with no extra words. Do not run any other command.

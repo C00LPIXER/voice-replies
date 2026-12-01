@@ -6,10 +6,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 - Claude Code reads every reply aloud with Kokoro, a natural offline voice.
-- Code blocks, commands, file paths, links and symbols are skipped; only plain sentences are spoken.
-- `tts here`: only one conversation talks when several are open.
-- `tts again [N]`: replay the last reply, or one further back.
-- `tts stop`, `off`, `on`, `all`, `voice NAME`, and the `/voice-replies:tts` slash command.
+- Code blocks, tables, commands, file paths, links and symbols are skipped; only plain sentences are spoken.
+- Sentences containing anything that looks like an API key, token or password are never spoken.
+- `/tts here`: only one conversation talks when several are open.
+- `/tts again [N]`: replay the last reply, or one further back.
+- `/tts stop`, `off`, `on`, `all`, `voice NAME` (also as `-again` / `--again` style, and `! tts ...` in the terminal).
 - Automatic background setup on first start, on Windows, macOS and Linux.
 - One-time thank-you message after 100 spoken replies.
 

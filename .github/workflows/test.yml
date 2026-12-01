@@ -45,18 +45,20 @@ jobs:
           key: kokoro-v1.0
 
       - name: First start (what Claude Code runs)
-        run: echo '{}' | bash bin/tts session-start
+        run: echo '{}' | bash scripts/run.sh session-start
 
       - name: Self-test (install, integrity, cleanup, speech, start/stop, input checks)
-        run: bash bin/tts selftest
+        run: bash scripts/run.sh selftest
 
       - name: Launcher works with a native Windows path (how Claude Code may call it)
         if: runner.os == 'Windows'
-        run: bash "$(cygpath -w "$PWD/bin/tts")" voice | head -1
+        run: bash "$(cygpath -w "$PWD/scripts/run.sh")" voice | head -1
 
       - name: Commands
         run: |
-          CLAUDE_CODE_SESSION_ID=ci bash bin/tts here
-          bash bin/tts | head -1
-          bash bin/tts voice | head -2
-          bash bin/tts all
+          CLAUDE_CODE_SESSION_ID=ci bash scripts/run.sh here
+          CLAUDE_CODE_SESSION_ID=ci bash scripts/run.sh --all
+          bash scripts/run.sh | head -1
+          bash scripts/run.sh voice | head -2
+          bash scripts/run.sh all
+          sh bin/tts --stop  # the ! tts shortcut forwards to the same launcher

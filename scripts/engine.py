@@ -22,6 +22,14 @@ TECHY = re.compile(
 )
 
 
+# Anything that looks like a credential: never say it out loud (screen-share, open office, recordings).
+SECRET = re.compile(
+    r"\b(sk|pk|rk|ghp|gho|ghs|github_pat|xox[abprs]|AKIA|AIza|glpat|hf|eyJ)[-_A-Za-z0-9]{8,}"
+    r"|\b[A-Fa-f0-9]{32,}\b|\b[A-Za-z0-9+/_-]{32,}={0,2}"
+    r"|(?i:\b(password|passwd|secret|api[_ ]?key|token)\b\s*[:=]\s*\S+)"
+)
+
+
 def clean(t: str) -> str:
     """Keep plain sentences; drop code, commands, paths, links and symbols."""
     t = re.sub(r"```.*?```", "\n", t, flags=re.S)
@@ -39,7 +47,7 @@ def clean(t: str) -> str:
             continue
         s = re.sub(r"^([-*+]|\d+[.)])\s+", "", s)
         for sent in re.split(r"(?<=[.!?])\s+", s):
-            if "\x00" in sent or TECHY.search(sent):
+            if "\x00" in sent or TECHY.search(sent) or SECRET.search(sent):
                 continue
             sent = re.sub(r"[*_#>|`→←✓✗•]+", " ", sent).strip()
             sent = re.sub(r"\s+([.,!?:;])", r"\1", sent)

@@ -2,7 +2,7 @@
 """voice-replies: Claude Code reads its replies aloud with a natural offline voice.
 
 Hooks:   voice.py session-start | hook-stop | hook-prompt     (JSON on stdin)
-Command: voice.py here | all | off | on | stop | again [N] | voice [NAME] | status | install
+Command: /tts (or  ! tts) here | all | off | on | stop | again [N] | voice [NAME] | install
 
 Only the Python standard library is used here; the voice engine itself
 (Kokoro) lives in its own virtual environment under the plugin data folder.
@@ -43,7 +43,7 @@ VOICES = {
 }
 PLAYERS = [["pw-play"], ["paplay"], ["afplay"], ["aplay", "-q"]]
 IS_WIN = os.name == "nt"
-SUPPORT_URL = "https://buymeacoffee.com/YOUR_HANDLE"  # set before publishing
+SUPPORT_URL = "https://buymeacoffee.com/amalkrishnap"
 THANKS_AT = 100  # spoken replies before the one-time thank-you message
 INSTALL_STALE_SECONDS = 30 * 60
 TAIL_BYTES = 512 * 1024  # the Stop hook only needs the end of the transcript
@@ -241,7 +241,7 @@ def install(data: Path, log=print):
         if not (3, 10) <= sys.version_info[:2] <= (3, 13):
             raise RuntimeError(
                 "Python 3.10-3.13 or 'uv' is needed. Install uv "
-                "(https://docs.astral.sh/uv/getting-started/installation/), then run:  tts install")
+                "(https://docs.astral.sh/uv/getting-started/installation/), then run:  /tts install")
         log("Preparing the voice engine (pip)...")
         if not venv_python(data).exists():
             subprocess.run([sys.executable, "-m", "venv", str(data / "venv")], check=True)
@@ -311,38 +311,16 @@ def background_install(data: Path):
     return True
 
 
-def is_our_link(link: Path) -> bool:
+def remove_old_link():
+    """Version 1.0 development builds linked ~/.local/bin/tts; Claude Code now puts
+    the plugin's bin/ on PATH itself, so remove that link if (and only if) it is ours."""
+    link = Path.home() / ".local" / "bin" / "tts"
     try:
         t = os.readlink(link).replace("\\", "/")
-    except OSError:
-        return False
-    return t.endswith("/bin/tts") and "voice-replies" in t
-
-
-def link_cli():
-    """Put a `tts` command on PATH so `! tts here` works in any pane.
-
-    Never replaces another program: only creates the link, refreshes our own
-    link (its path changes on plugin updates), or replaces a dangling link.
-    """
-    if IS_WIN:
-        return True  # symlinks need admin rights on Windows; /voice-replies:tts covers it
-    link = Path.home() / ".local" / "bin" / "tts"
-    target = ROOT / "bin" / "tts"
-    try:
-        link.parent.mkdir(parents=True, exist_ok=True)
-        if link.is_symlink():
-            if Path(os.readlink(link)) == target:
-                return True
-            if link.exists() and not is_our_link(link):
-                return False  # someone else's tts
+        if t.endswith("/bin/tts") and "voice-replies" in t:
             link.unlink()
-        elif link.exists():
-            return False  # a real file named tts: leave it alone
-        link.symlink_to(target)
-        return True
     except OSError:
-        return False
+        pass
 
 
 # ---------- hooks ----------
@@ -360,7 +338,7 @@ def session_start():
     data = data_dir()
     CONFIG.mkdir(parents=True, exist_ok=True)
     write_atomic(CONFIG / "datadir", str(data))
-    linked = link_cli()
+    remove_old_link()
     msg = None
     if not ready(data):
         if background_install(data):
@@ -368,9 +346,6 @@ def session_start():
                    "Replies will be read aloud once it finishes.")
     elif not player():
         msg = "voice-replies: no audio player found (install PipeWire, PulseAudio or ALSA utils)."
-    if not linked and not msg and not (CONFIG / "warned-cli").exists():
-        (CONFIG / "warned-cli").touch()
-        msg = "voice-replies: another `tts` command exists, so use /voice-replies:tts instead of `! tts`."
     if msg:
         print(json.dumps({"systemMessage": msg}))
 
@@ -407,7 +382,7 @@ def milestone():
     except (OSError, ValueError):
         n = 1
     write_atomic(counter, str(n))
-    if n == THANKS_AT and "YOUR_HANDLE" not in SUPPORT_URL and not (CONFIG / "thanked").exists():
+    if n == THANKS_AT and not (CONFIG / "thanked").exists():
         (CONFIG / "thanked").touch()
         print(json.dumps({"systemMessage": (
             f"🎧 voice-replies has now read {THANKS_AT} replies out loud to you. "
@@ -423,21 +398,22 @@ def hook_prompt():
 
 # ---------- user command ----------
 
-HELP = """Commands (in a Claude pane type  ! tts <command>):
+HELP = """Type  /tts <command>  in Claude Code:
   here        only this conversation talks, others stay silent
   again [N]   read the last reply again (2 = the one before, ...)
   stop        stop talking right now
   off / on    mute / unmute everything
   all         every conversation talks
   voice NAME  change voice: """ + ", ".join(VOICES) + """
-  install     (re)install the voice engine"""
+  install     (re)install the voice engine
+Shortcut in the terminal:  ! tts <command>"""
 
 
 def status(sid):
     data = data_dir()
     if not ready(data):
         lock = data / "installing"
-        return "Voice: installing..." if lock.exists() else "Voice: not installed (run: tts install)"
+        return "Voice: installing..." if lock.exists() else "Voice: not installed (run: /tts install)"
     if flag("off").exists():
         return "Voice: OFF"
     try:
@@ -451,12 +427,14 @@ def status(sid):
 
 
 def command(args):
+    # Accept "again", "-again" and "--again" alike.
+    args = [a.lstrip("-") for a in args if a.strip("-")]
     sid = session_id()
     CONFIG.mkdir(parents=True, exist_ok=True)
     cmd = args[0] if args else "status"
     if cmd == "here":
         if not sid:
-            return "Run this inside a Claude pane:  ! tts here"
+            return "Run this inside Claude Code:  /tts here"
         stop_speech()
         flag("off").unlink(missing_ok=True)
         write_atomic(flag("speaker"), sid)
@@ -479,7 +457,7 @@ def command(args):
         n = int(args[1]) if len(args) > 1 and args[1].isdigit() else 1
         tp = find_transcript(sid)
         if not tp:
-            return "Could not find this conversation's history. Run it inside a Claude pane."
+            return "Could not find this conversation's history. Run it inside Claude Code:  /tts again"
         real, _ = replies(tp)
         if n < 1 or n > len(real):
             return "No reply that far back."
@@ -489,7 +467,7 @@ def command(args):
         if len(args) < 2:
             return "Voices:\n" + "\n".join(f"  {k:11} {v}" for k, v in VOICES.items())
         if not VOICE_NAME.match(args[1]):
-            return "That isn't a voice name. Run  tts voice  to see the list."
+            return "That isn't a voice name. Run  /tts voice  to see the list."
         write_atomic(flag("voice"), args[1])
         return f"Voice set to {args[1]}."
     if cmd == "install":
@@ -539,7 +517,9 @@ def selftest():
     exec(compile(src, "engine.py", "exec"), ns)  # stdlib-only part: clean()
     spoken = ns["clean"]("Run `! touch ~/.claude/x` now.\n\nThis part is **spoken**.\n```\nls -la\n```")
     assert spoken == "This part is spoken.", spoken
-    print("ok  text cleanup: commands and paths dropped")
+    spoken = ns["clean"]("Your key is sk-ant-api03-AbCdEf123456789xyz. Keep it safe.")
+    assert spoken == "Keep it safe.", spoken
+    print("ok  text cleanup: commands, paths and secrets dropped")
 
     (data / "selftest.wav").unlink(missing_ok=True)
     p, err = launch("Hello from the voice replies self test.", "selftest", dry=True)
@@ -579,12 +559,12 @@ def main():
             pass
         return
     if args[:1] == ["from-skill"]:
-        # The /voice-replies:tts slash command passes its arguments as one string.
+        # The /tts slash command passes its arguments as one string.
         # Accept only plain words and numbers.
         if len(args) > 1 and re.fullmatch(r"[0-9a-f-]{36}", args[1]):
             os.environ["CLAUDE_CODE_SESSION_ID"] = args[1]  # this conversation's id
         raw = " ".join(args[2:]).strip()
-        if not re.fullmatch(r"[A-Za-z0-9_ ]{0,40}", raw):
+        if not re.fullmatch(r"[A-Za-z0-9_ -]{0,40}", raw):
             print("Only these work: here, again [N], stop, off, on, all, voice [NAME], install")
             return
         args = raw.split()

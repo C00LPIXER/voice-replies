@@ -24,5 +24,6 @@
       "pypi.org",
       "files.pythonhosted.org"
     ]
-  }
+  },
+  "icon": ".claude-plugin/icon.png"
 }
