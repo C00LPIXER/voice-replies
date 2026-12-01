@@ -1,0 +1,45 @@
+name: test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  selftest:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash  # Git Bash on Windows, same as Claude Code uses for hooks
+    env:
+      CLAUDE_PLUGIN_DATA: ${{ github.workspace }}/../voice-data
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Cache voice model
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ github.workspace }}/../voice-data/kokoro-v1.0.onnx
+            ${{ github.workspace }}/../voice-data/voices-v1.0.bin
+          key: kokoro-v1.0
+
+      - name: First start (what Claude Code runs)
+        run: echo '{}' | bash bin/tts session-start
+
+      - name: Self-test (install, cleanup, speech, start/stop)
+        run: bash bin/tts selftest
+
+      - name: Commands
+        run: |
+          CLAUDE_CODE_SESSION_ID=ci bash bin/tts here
+          bash bin/tts | head -1
+          bash bin/tts voice | head -2
+          bash bin/tts all

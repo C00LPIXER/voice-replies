@@ -1,0 +1,13 @@
+{
+  "name": "voice-replies",
+  "version": "1.0.0",
+  "description": "Claude reads its replies aloud in a natural, offline voice (Kokoro). Skips code, commands and file paths. Pick which conversation talks when you run several, stop it instantly, or replay earlier replies.",
+  "author": {
+    "name": "C00LPIXER",
+    "url": "https://github.com/C00LPIXER"
+  },
+  "homepage": "https://github.com/C00LPIXER/voice-replies",
+  "repository": "https://github.com/C00LPIXER/voice-replies",
+  "license": "MIT",
+  "keywords": ["voice", "tts", "speech", "accessibility", "kokoro"]
+}

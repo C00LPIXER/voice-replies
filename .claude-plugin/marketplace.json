@@ -1,0 +1,18 @@
+{
+  "name": "voice-replies",
+  "owner": {
+    "name": "C00LPIXER",
+    "url": "https://github.com/C00LPIXER"
+  },
+  "plugins": [
+    {
+      "name": "voice-replies",
+      "source": "./",
+      "description": "Claude reads its replies aloud in a natural, offline voice. Skips code, commands and paths; pick which conversation talks; stop or replay instantly.",
+      "category": "productivity"
+    }
+  ],
+  "metadata": {
+    "description": "Voice plugins for Claude Code: hear Claude read its replies aloud in a natural offline voice."
+  }
+}
