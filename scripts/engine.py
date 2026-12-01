@@ -1,6 +1,7 @@
 """Speak text with Kokoro. Runs inside the plugin's own virtual environment.
 
-engine.py TEXT_FILE DATA_DIR VOICE PLAYER_JSON   (TEXT_FILE is deleted after reading)
+engine.py TEXT_FILE DATA_DIR VOICE PLAYER_JSON CONTROL_FILE TOKEN [--dry]   (TEXT_FILE is deleted after reading)
+Stops by itself as soon as CONTROL_FILE no longer starts with TOKEN.
 """
 import json
 import os
@@ -11,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 
 MAX_CHARS = 1500  # long replies: read the beginning only
 
@@ -64,12 +66,42 @@ def chunks(t: str):
 
 
 def main():
-    text_file, data, voice, player = sys.argv[1], sys.argv[2], sys.argv[3], json.loads(sys.argv[4])
-    with open(text_file, encoding="utf-8") as f:
-        text = clean(f.read())
-    os.unlink(text_file)
+    text_file, data, voice = sys.argv[1], sys.argv[2], sys.argv[3]
+    player, control, token = json.loads(sys.argv[4]), sys.argv[5], sys.argv[6]
+    dry = "--dry" in sys.argv[7:]  # self-test: keep the audio, don't play it
+    try:
+        with open(text_file, encoding="utf-8") as f:
+            text = clean(f.read())
+    finally:
+        os.unlink(text_file)
     if len(text) < 2:
         return
+
+    stop = threading.Event()
+    current = {"proc": None}
+    wavs = []  # every temp file we create, removed on exit
+
+    def still_mine() -> bool:
+        try:
+            with open(control, encoding="utf-8") as f:
+                return f.read().split(" ")[0] == token
+        except OSError:
+            return False
+
+    def watch():  # stop ourselves when someone else takes over or asks us to stop
+        while not stop.is_set():
+            if not still_mine():
+                stop.set()
+                p = current["proc"]
+                if p and p.poll() is None:
+                    p.terminate()
+                if player == ["winsound"]:
+                    import winsound
+                    winsound.PlaySound(None, 0)
+                return
+            time.sleep(0.1)
+
+    threading.Thread(target=watch, daemon=True).start()
 
     import soundfile as sf
     from kokoro_onnx import Kokoro
@@ -80,31 +112,59 @@ def main():
     q: queue.Queue = queue.Queue(maxsize=3)
 
     def play_file(wav):
-        if os.environ.get("VOICE_REPLIES_DRY"):  # self-test: keep the audio, don't play it
-            shutil.move(wav, os.path.join(data, "selftest.wav"))
-            return
-        if player == ["winsound"]:
+        if dry:
+            shutil.copyfile(wav, os.path.join(data, "selftest.wav"))
+        elif player == ["winsound"]:
             import winsound
-            winsound.PlaySound(wav, winsound.SND_FILENAME)
+            winsound.PlaySound(wav, winsound.SND_FILENAME | winsound.SND_ASYNC)
+            stop.wait(sf.info(wav).duration + 0.1)
         else:
-            subprocess.run(player + [wav], stderr=subprocess.DEVNULL)
-        os.unlink(wav)
+            current["proc"] = subprocess.Popen(player + [wav], stdout=subprocess.DEVNULL,
+                                               stderr=subprocess.DEVNULL)
+            current["proc"].wait()
 
     def play():
-        while (wav := q.get()) is not None:
+        while not stop.is_set():
+            try:
+                wav = q.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            if wav is None:
+                return
             play_file(wav)
 
-    th = threading.Thread(target=play)
+    th = threading.Thread(target=play, daemon=True)
     th.start()
     lang = "en-gb" if voice.startswith("b") else "en-us"
-    for s in chunks(text):
-        samples, rate = k.create(s, voice=voice, speed=1.05, lang=lang)
-        fd, wav = tempfile.mkstemp(suffix=".wav", prefix="voice-replies-")
-        os.close(fd)
-        sf.write(wav, samples, rate)
-        q.put(wav)
-    q.put(None)
-    th.join()
+    try:
+        for s in chunks(text):
+            if stop.is_set():
+                break
+            samples, rate = k.create(s, voice=voice, speed=1.05, lang=lang)
+            fd, wav = tempfile.mkstemp(suffix=".wav", prefix="voice-replies-")
+            os.close(fd)
+            wavs.append(wav)
+            sf.write(wav, samples, rate)
+            while not stop.is_set():
+                try:
+                    q.put(wav, timeout=0.2)
+                    break
+                except queue.Full:
+                    continue
+    finally:
+        while th.is_alive() and not stop.is_set():
+            try:
+                q.put(None, timeout=0.2)
+                break
+            except queue.Full:
+                continue
+        th.join(timeout=600)
+        stop.set()
+        for w in wavs:
+            try:
+                os.unlink(w)
+            except OSError:
+                pass
 
 
 if __name__ == "__main__":

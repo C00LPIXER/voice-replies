@@ -9,5 +9,20 @@
   "homepage": "https://github.com/C00LPIXER/voice-replies",
   "repository": "https://github.com/C00LPIXER/voice-replies",
   "license": "MIT",
-  "keywords": ["voice", "tts", "speech", "accessibility", "kokoro"]
+  "keywords": [
+    "voice",
+    "tts",
+    "speech",
+    "accessibility",
+    "kokoro"
+  ],
+  "network": {
+    "hosts": [
+      "github.com",
+      "objects.githubusercontent.com",
+      "release-assets.githubusercontent.com",
+      "pypi.org",
+      "files.pythonhosted.org"
+    ]
+  }
 }

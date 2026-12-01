@@ -61,13 +61,21 @@ Works on **Windows, macOS and Linux**, anywhere Claude Code runs on your own com
 
 On Windows, use the slash command form (`/voice-replies:tts again`, `/voice-replies:tts stop`, ...).
 
+## Privacy and security
+
+- **Offline after setup.** No telemetry, no analytics, no account. Your conversations never leave your computer, and it only goes online to install (first start, or an update that changes the voice engine).
+- **Verified downloads.** The voice model is checked against SHA-256 fingerprints, and every Python package is installed from a hash-locked file.
+- **Nothing system-wide.** The voice engine lives in its own private environment, and your system Python is never touched.
+
+Full details, and how to report a problem privately, are in [SECURITY.md](SECURITY.md).
+
 ## Where things live
 
 | What | Where |
 |---|---|
 | Voice engine and model | Claude Code's plugin data folder (removed when you uninstall the plugin) |
 | Settings (mute, voice, which conversation talks) | `~/.config/voice-replies/` |
-| `tts` command | `~/.local/bin/tts` on macOS and Linux (a link; never overwrites an existing `tts` program) |
+| `tts` command | `~/.local/bin/tts` on macOS and Linux (a link; never replaces another program's `tts`) |
 
 ## Uninstall
 

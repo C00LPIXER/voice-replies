@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Launcher for voice-replies (Linux, macOS, and Windows via Git Bash).
 # Finds a working Python 3 (or uv) and runs scripts/voice.py with the given arguments.
-self="$0"
+self=$(printf '%s' "$0" | tr '\\' /)  # Windows: C:\x\y -> C:/x/y, so dirname works
 while [ -L "$self" ]; do
   link=$(readlink "$self")
   case "$link" in /*) self="$link" ;; *) self="$(dirname "$self")/$link" ;; esac

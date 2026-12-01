@@ -2,8 +2,17 @@ name: test
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
+
+# Read-only: this workflow never needs to write to the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   selftest:
@@ -13,18 +22,22 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     defaults:
       run:
         shell: bash  # Git Bash on Windows, same as Claude Code uses for hooks
     env:
       CLAUDE_PLUGIN_DATA: ${{ github.workspace }}/../voice-data
     steps:
-      - uses: actions/checkout@v4
+      # Actions are pinned to exact commits so a moved tag can't change what runs.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
       - name: Cache voice model
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ${{ github.workspace }}/../voice-data/kokoro-v1.0.onnx
@@ -34,8 +47,12 @@ jobs:
       - name: First start (what Claude Code runs)
         run: echo '{}' | bash bin/tts session-start
 
-      - name: Self-test (install, cleanup, speech, start/stop)
+      - name: Self-test (install, integrity, cleanup, speech, start/stop, input checks)
         run: bash bin/tts selftest
+
+      - name: Launcher works with a native Windows path (how Claude Code may call it)
+        if: runner.os == 'Windows'
+        run: bash "$(cygpath -w "$PWD/bin/tts")" voice | head -1
 
       - name: Commands
         run: |

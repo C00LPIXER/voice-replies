@@ -1,0 +1,12 @@
+# Weekly checks for security updates.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  # Python packages for the voice engine (requirements.txt is hash-locked).
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
